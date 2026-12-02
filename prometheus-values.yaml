@@ -4,10 +4,13 @@
 alertmanager:
   enabled: false
 
-pushgateway:
+prometheus-pushgateway:
   enabled: false
 
 kube-state-metrics:
+  enabled: true
+
+prometheus-node-exporter:
   enabled: true
 
 server:
@@ -16,6 +19,3 @@ server:
 
   service:
     type: ClusterIP
-
-nodeExporter:
-  enabled: true
