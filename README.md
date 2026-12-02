@@ -523,4 +523,195 @@ up
 
 Purpose:
 
-Checks whether Prom
+Checks whether Prometheus can successfully scrape its configured targets.
+
+### Query 2: Verify Node Exporter Metrics
+
+```promql
+node_uname_info
+```
+
+Purpose:
+
+Verifies that Node Exporter is exposing node information, including system and architecture details.
+
+### Query 3: Verify Kube State Metrics
+
+```promql
+kube_pod_info
+```
+
+Purpose:
+
+Verifies that Kube State Metrics is exposing Kubernetes pod information.
+
+The results confirmed that:
+
+- Prometheus was collecting metrics.
+- Node Exporter metrics were available.
+- Kubernetes pod information was available through Kube State Metrics.
+- Grafana could successfully query Prometheus.
+
+**Screenshot 8 – Grafana Explore and PromQL verification**
+
+`![Grafana Explore](screenshots/grafana-explore.png)`
+
+## 12. Troubleshooting and Issues Encountered
+
+During implementation, a configuration issue was identified while disabling Prometheus Pushgateway.
+
+### Issue: Pushgateway Was Deployed Even Though It Was Disabled in the Values File
+
+Initially, the Prometheus configuration contained:
+
+```yaml
+pushgateway:
+  enabled: false
+
+nodeExporter:
+  enabled: true
+```
+
+However, the Pushgateway pod was still created.
+
+### Root Cause
+
+The configured keys did not match the actual keys expected by the Prometheus Community Helm chart.
+
+Helm charts use specific values keys. Unrecognized keys may remain in the user-supplied values without changing the chart's actual default configuration.
+
+### Troubleshooting Steps
+
+First, inspect the values supplied to the Helm release:
+
+```bash
+helm get values prometheus -n monitoring
+```
+
+Inspect the computed chart values:
+
+```bash
+helm get values prometheus -n monitoring --all
+```
+
+The output showed that the chart's actual Pushgateway setting was still enabled.
+
+### Resolution
+
+The incorrect keys were replaced with the correct chart keys:
+
+```yaml
+prometheus-pushgateway:
+  enabled: false
+
+prometheus-node-exporter:
+  enabled: true
+```
+
+The corrected configuration was committed to GitHub.
+
+The Codespaces environment initially contained an older local version of the file. Therefore, the latest changes were pulled:
+
+```bash
+git pull origin main
+```
+
+The local file was verified:
+
+```bash
+cat prometheus-values.yaml
+```
+
+The Prometheus Helm release was upgraded again:
+
+```bash
+helm upgrade prometheus prometheus-community/prometheus \
+  --namespace monitoring \
+  --values prometheus-values.yaml
+```
+
+Finally, the effective Helm values were verified:
+
+```bash
+helm get values prometheus -n monitoring
+```
+
+The Pushgateway pod was removed, and the remaining Prometheus components reached their expected running and ready states.
+
+### Key Learning
+
+This troubleshooting exercise demonstrated the importance of:
+
+- Understanding the values supported by a Helm chart.
+- Verifying the configuration actually applied to a Helm release.
+- Keeping local Codespaces files synchronized with GitHub.
+- Comparing the desired configuration with the actual Kubernetes resources.
+- Verifying the result after applying a configuration change.
+
+## 13. Final Verification Checklist
+
+The following checks were completed successfully.
+
+| Verification | Result |
+|---|---|
+| K3d cluster created | Completed |
+| Kubernetes node reached Ready state | Verified |
+| Monitoring namespace created | Completed |
+| Prometheus installed using Helm | Verified |
+| Node Exporter pod running | Verified |
+| Kube State Metrics pod running | Verified |
+| Prometheus server running | Verified |
+| Pushgateway disabled | Verified |
+| Grafana installed using Helm | Verified |
+| Grafana pod running | Verified |
+| Grafana service accessible | Verified |
+| Prometheus UI accessed | Verified |
+| Grafana UI accessed | Verified |
+| Prometheus configured as Grafana data source | Verified |
+| `up` PromQL query executed | Verified |
+| `node_uname_info` query executed | Verified |
+| `kube_pod_info` query executed | Verified |
+
+## 14. Project Limitations and Future Improvements
+
+This project focuses on the fundamental Prometheus and Grafana monitoring workflow.
+
+The following features were intentionally not included in the current implementation:
+
+- Alertmanager and alert notification configuration.
+- Persistent storage for Prometheus and Grafana.
+- Custom Grafana dashboards.
+- Application-specific metrics and instrumentation.
+- Log aggregation using Loki.
+- Distributed tracing using Tempo or OpenTelemetry.
+- Production-grade authentication, access control and secret management.
+
+Possible future improvements include:
+
+1. Configure persistent storage for monitoring data.
+2. Create Kubernetes CPU, memory and pod-health dashboards.
+3. Configure Prometheus alerting rules and Alertmanager.
+4. Integrate application-level metrics.
+5. Extend monitoring to logs and distributed tracing.
+
+These are potential enhancements and are not part of the completed lab.
+
+## 15. Conclusion
+
+This lab successfully demonstrates how to build a lightweight Kubernetes monitoring environment using K3d, Prometheus, Node Exporter, Kube State Metrics and Grafana.
+
+Prometheus was deployed using Helm and configured to collect node-level and Kubernetes object metrics.
+
+Grafana was deployed separately and integrated with Prometheus using its internal Kubernetes service DNS.
+
+Metric availability and connectivity were validated using PromQL queries through Grafana Explore.
+
+The project also provided practical experience with Kubernetes deployments, services, DaemonSets, Helm chart configuration, port forwarding, Git synchronization and troubleshooting.
+
+**The final outcome is a working Prometheus and Grafana monitoring environment running inside a K3d Kubernetes cluster.**
+
+---
+
+**Repository:** [k3d-sre-monitoring-lab](https://github.com/SaiKumar7596/k3d-sre-monitoring-lab)
+
+**Tools:** K3d | K3s | Kubernetes | Helm | Prometheus | Node Exporter | Kube State Metrics | Grafana | GitHub Codespaces
