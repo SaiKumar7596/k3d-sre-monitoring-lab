@@ -1,0 +1,21 @@
+
+# Prometheus configuration
+
+alertmanager:
+  enabled: false
+
+pushgateway:
+  enabled: false
+
+kube-state-metrics:
+  enabled: true
+
+server:
+  persistentVolume:
+    enabled: false
+
+  service:
+    type: ClusterIP
+
+nodeExporter:
+  enabled: true
