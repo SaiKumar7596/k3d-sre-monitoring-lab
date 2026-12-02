@@ -4,9 +4,9 @@
 
 This project demonstrates the implementation of a Kubernetes monitoring environment using **K3d, Prometheus, Node Exporter, Kube State Metrics, and Grafana**.
 
-The objective is to build a lightweight, hands-on SRE monitoring lab using GitHub Codespaces and a local Kubernetes cluster powered by K3d.
+The objective is to build a lightweight, hands-on SRE monitoring lab using GitHub Codespaces and a Kubernetes cluster powered by K3d.
 
-Prometheus is used to collect and store metrics from the Kubernetes environment, while Grafana provides visualization and monitoring through its dashboards and Explore interface.
+Prometheus is used to collect and store metrics from the Kubernetes environment, while Grafana provides visualization and monitoring by querying the collected metrics.
 
 The lab focuses on understanding the fundamental monitoring workflow used in Kubernetes environments.
 
@@ -18,7 +18,7 @@ The lab focuses on understanding the fundamental monitoring workflow used in Kub
 - Configure Kube State Metrics to expose Kubernetes object metrics.
 - Deploy Grafana using Helm.
 - Integrate Grafana with Prometheus as its data source.
-- Validate metric collection using PromQL queries.
+- Validate metric collection using PromQL queries through Grafana.
 - Understand the basic monitoring architecture and component interactions.
 
 ## 2. Architecture
@@ -30,9 +30,9 @@ The monitoring environment consists of the following components:
 | K3d | Creates and manages the lightweight Kubernetes cluster |
 | K3s | Lightweight Kubernetes distribution running inside K3d |
 | Prometheus | Collects and stores time-series metrics |
-| Node Exporter | Exposes host-level metrics such as CPU and memory |
+| Node Exporter | Exposes host-level metrics such as CPU, memory and disk |
 | Kube State Metrics | Exposes Kubernetes object-state metrics |
-| Grafana | Visualizes metrics collected by Prometheus |
+| Grafana | Queries and visualizes metrics collected by Prometheus |
 | Helm | Manages Kubernetes application deployments using charts |
 
 ### Architecture Diagram
@@ -52,8 +52,7 @@ flowchart TB
     KSM -->|"Kubernetes object metrics"| P
     P -->|"PromQL queries"| G
 
-    U["User / Browser"] -->|"Port Forwarding"| P
-    U -->|"Port Forwarding"| G
+    U["User / Browser"] -->|"Port Forwarding"| G
 ```
 
 ### Monitoring Workflow
@@ -82,6 +81,13 @@ The lab was implemented using GitHub Codespaces.
 | Package manager | Helm |
 | Monitoring tool | Prometheus |
 | Visualization tool | Grafana |
+
+<img width="975" height="477" alt="image" src="https://github.com/user-attachments/assets/6c9d24ba-fc66-43e9-a1d9-14c09a8ad1e5" />
+
+
+<img width="975" height="357" alt="image" src="https://github.com/user-attachments/assets/5af2b47b-fbfd-43f7-90f7-ae883e028a9c" />
+
+
 
 The following tools were available in the Codespaces environment:
 
@@ -129,6 +135,8 @@ Explanation:
 
 ### Step 3: Verify the Cluster
 
+Check the cluster:
+
 ```bash
 k3d cluster list
 ```
@@ -147,27 +155,23 @@ kubectl get pods -A
 
 Wait until the required Kubernetes system pods reach the Running state.
 
-**Screenshot 1 – K3d cluster creation and node verification**
-
-`![K3d Cluster Setup](screenshots/k3d-cluster-setup.png)`
-
 ## 5. Helm Repository Configuration
 
 Helm is a Kubernetes package manager that simplifies application deployment through reusable charts and configurable values files.
 
-Add the Prometheus Community repository:
+### Step 1: Add the Prometheus Community Repository
 
 ```bash
 helm repo add prometheus-community https://prometheus-community.github.io/helm-charts
 ```
 
-Add the Grafana repository:
+### Step 2: Add the Grafana Repository
 
 ```bash
 helm repo add grafana https://grafana.github.io/helm-charts
 ```
 
-Update the repository information:
+### Step 3: Update Helm Repositories
 
 ```bash
 helm repo update
@@ -179,7 +183,7 @@ Verify the repositories:
 helm repo list
 ```
 
-### Create the Monitoring Namespace
+### Step 4: Create the Monitoring Namespace
 
 Create a dedicated namespace to organize monitoring resources.
 
@@ -193,19 +197,23 @@ Verify:
 kubectl get namespaces
 ```
 
-**Screenshot 2 – Helm repositories and monitoring namespace**
-
-`![Helm Repositories](screenshots/helm-repositories-namespace.png)`
-
 ## 6. Prometheus Deployment
 
 Prometheus is an open-source monitoring and alerting toolkit that collects and stores metrics as time-series data.
 
 For this lab, Prometheus is deployed using the Prometheus Community Helm chart.
 
-### Step 1: Prometheus Configuration
+### Step 1: Create the Prometheus Configuration File
 
-The configuration is maintained in `prometheus-values.yaml`.
+A custom Helm values file named `prometheus-values.yaml` was created in the project repository to maintain the Prometheus deployment configuration separately from the installation command.
+
+This file customizes the default Helm chart settings, allowing us to enable or disable specific components and configure the Prometheus service.
+
+The configuration file is passed to Helm during installation using the `--values` option.
+
+### Step 2: Prometheus Configuration
+
+The final configuration in `prometheus-values.yaml` is:
 
 ```yaml
 # Prometheus configuration
@@ -241,9 +249,7 @@ Configuration explanation:
 | `server.persistentVolume.enabled: false` | Disables persistent storage for Prometheus |
 | `server.service.type: ClusterIP` | Exposes Prometheus internally within the cluster |
 
-**Note:** Persistence is disabled to keep this temporary lab lightweight. Prometheus data will not survive termination or replacement of its storage environment.
-
-### Step 2: Install Prometheus Using Helm
+### Step 3: Install Prometheus Using Helm
 
 ```bash
 helm upgrade --install prometheus prometheus-community/prometheus \
@@ -259,19 +265,25 @@ Explanation:
 - `--namespace monitoring`: Deploys resources in the monitoring namespace.
 - `--values`: Applies the custom configuration.
 
-### Step 3: Verify Prometheus Pods
+
+<img width="975" height="349" alt="image" src="https://github.com/user-attachments/assets/377aa922-865b-4cf3-bb1a-f1bf40c5df1f" />
+
+
+
+
+### Step 4: Verify Prometheus Pods
 
 ```bash
 kubectl get pods -n monitoring
 ```
 
-Expected components:
+The expected components include:
 
 - Prometheus Server
 - Prometheus Node Exporter
 - Kube State Metrics
 
-### Step 4: Verify Kubernetes Services
+### Step 5: Verify Kubernetes Services
 
 ```bash
 kubectl get svc -n monitoring
@@ -279,7 +291,13 @@ kubectl get svc -n monitoring
 
 The Prometheus server service is exposed internally using ClusterIP on port 80.
 
-### Step 5: Verify Deployments and DaemonSets
+<img width="975" height="399" alt="image" src="https://github.com/user-attachments/assets/a8f4843c-8b8f-4c22-88cd-21049a619ec8" />
+
+
+
+### Step 6: Verify Deployments and DaemonSets
+
+Check deployments:
 
 ```bash
 kubectl get deployments -n monitoring
@@ -293,13 +311,9 @@ Verify it using:
 kubectl get daemonsets -n monitoring
 ```
 
-**Screenshot 3 – Prometheus configuration and Helm deployment**
+<img width="975" height="146" alt="image" src="https://github.com/user-attachments/assets/b479759b-535a-4f87-8188-b5103cd0958c" />
 
-`![Prometheus Deployment](screenshots/prometheus-deployment.png)`
 
-**Screenshot 4 – Prometheus pods and services**
-
-`![Prometheus Pods and Services](screenshots/prometheus-pods-services.png)`
 
 ## 7. Understanding Node Exporter and Kube State Metrics
 
@@ -340,60 +354,23 @@ It does not collect operating-system CPU and memory utilization in the same way 
 | Example metrics | `node_cpu_seconds_total` | `kube_pod_info` |
 | Monitors | CPU, memory, disk, network | Pods, deployments, nodes and other objects |
 
-## 8. Prometheus UI Access and Verification
-
-Prometheus is deployed using a ClusterIP service, which makes it accessible internally within the Kubernetes cluster.
-
-To access the UI from the Codespaces environment, Kubernetes port forwarding is used.
-
-### Step 1: Port Forward Prometheus
-
-```bash
-kubectl port-forward -n monitoring svc/prometheus-server 9090:80
-```
-
-This forwards local port 9090 to port 80 of the Prometheus Kubernetes Service.
-
-Open the forwarded port through the GitHub Codespaces Ports tab.
-
-### Step 2: Access the Prometheus UI
-
-Open the Prometheus web interface using the forwarded port.
-
-Navigate to:
-
-**Status → Targets**
-
-This page displays the configured scrape targets and their health status.
-
-A target showing `UP` indicates that Prometheus successfully scraped that target.
-
-### Step 3: Execute a PromQL Query
-
-Execute:
-
-```promql
-up
-```
-
-The `up` metric indicates the scrape status of configured targets.
-
-- `1`: Target scrape succeeded.
-- `0`: Target scrape failed.
-
-**Screenshot 5 – Prometheus UI and query verification**
-
-`![Prometheus UI](screenshots/prometheus-ui.png)`
-
-## 9. Grafana Deployment
+## 8. Grafana Deployment
 
 Grafana is an open-source visualization and monitoring platform.
 
 It connects to data sources such as Prometheus and allows users to query, visualize and monitor collected metrics.
 
-### Step 1: Grafana Configuration
+### Step 1: Create the Grafana Configuration File
 
-The configuration is maintained in `grafana-values.yaml`.
+A custom Helm values file named `grafana-values.yaml` was created in the project repository to maintain Grafana deployment settings separately from the installation command.
+
+This file customizes the Grafana Helm chart settings, including administrator credentials, service configuration, persistence settings and automatic Prometheus data source configuration.
+
+The configuration file is passed to Helm during installation using the `--values` option.
+
+### Step 2: Grafana Configuration
+
+The final configuration in `grafana-values.yaml` is:
 
 ```yaml
 # Grafana configuration
@@ -436,7 +413,7 @@ Configuration explanation:
 
 **Security note:** The credentials above are for this disposable learning lab only. They must not be reused in production. Hardcoded credentials should be replaced with Kubernetes Secrets or an appropriate secret-management solution in real environments. Do not commit real credentials to a public repository.
 
-### Step 2: Install Grafana Using Helm
+### Step 3: Install Grafana Using Helm
 
 ```bash
 helm upgrade --install grafana grafana/grafana \
@@ -444,7 +421,7 @@ helm upgrade --install grafana grafana/grafana \
   --values grafana-values.yaml
 ```
 
-### Step 3: Verify Grafana Pods
+### Step 4: Verify Grafana Pods
 
 ```bash
 kubectl get pods -n monitoring
@@ -452,7 +429,7 @@ kubectl get pods -n monitoring
 
 Check that the Grafana pod reaches `1/1 Running`.
 
-### Step 4: Verify Grafana Service
+### Step 5: Verify Grafana Service
 
 ```bash
 kubectl get svc -n monitoring
@@ -460,11 +437,12 @@ kubectl get svc -n monitoring
 
 Grafana is exposed internally using a ClusterIP service on port 80.
 
-**Screenshot 6 – Grafana Helm deployment and Kubernetes resources**
+<img width="975" height="337" alt="image" src="https://github.com/user-attachments/assets/749d1eba-8c9e-4e0a-803f-e314d1f04ef7" />
 
-`![Grafana Deployment](screenshots/grafana-deployment.png)`
 
-## 10. Grafana UI Access
+
+
+## 9. Grafana UI Access
 
 Grafana is accessed using Kubernetes port forwarding.
 
@@ -474,9 +452,13 @@ Grafana is accessed using Kubernetes port forwarding.
 kubectl port-forward -n monitoring svc/grafana 3000:80
 ```
 
-This forwards local port 3000 to port 80 of the Grafana Service.
+This forwards local port 3000 to port 80 of the Grafana Kubernetes Service.
 
-Open port 3000 through the GitHub Codespaces Ports tab.
+<img width="975" height="183" alt="image" src="https://github.com/user-attachments/assets/c8a5bbd3-f37d-4a1c-9a30-1c2e22948ec4" />
+
+
+
+Open the forwarded port through the GitHub Codespaces Ports tab.
 
 ### Step 2: Log In to Grafana
 
@@ -486,6 +468,13 @@ Use the lab credentials configured in `grafana-values.yaml`.
 |---|---|
 | Username | admin |
 | Password | admin123 |
+
+
+<img width="975" height="494" alt="image" src="https://github.com/user-attachments/assets/1a7156d5-e1f8-4e30-8405-341043260343" />
+
+<img width="975" height="456" alt="image" src="https://github.com/user-attachments/assets/58384867-aa36-425c-92d4-a4e5d8c04d4b" />
+
+
 
 ### Step 3: Verify the Prometheus Data Source
 
@@ -505,11 +494,7 @@ Click **Save & test** to verify connectivity.
 
 The connection was successfully verified.
 
-**Screenshot 7 – Grafana UI and Prometheus data source**
-
-`![Grafana Data Source](screenshots/grafana-datasource.png)`
-
-## 11. Metric Verification Using Grafana Explore
+## 10. Metric Verification Using Grafana Explore
 
 After configuring Prometheus as the Grafana data source, metric collection was verified through Grafana Explore.
 
@@ -525,11 +510,20 @@ Purpose:
 
 Checks whether Prometheus can successfully scrape its configured targets.
 
+- `1`: Target scrape succeeded.
+- `0`: Target scrape failed.
+
 ### Query 2: Verify Node Exporter Metrics
 
 ```promql
 node_uname_info
 ```
+
+<img width="975" height="346" alt="image" src="https://github.com/user-attachments/assets/10c4d0c1-9271-43ef-b4d1-c2f53d1a8ea2" />
+
+
+<img width="975" height="147" alt="image" src="https://github.com/user-attachments/assets/2a667d8f-826d-4677-9439-91207aeca9de" />
+
 
 Purpose:
 
@@ -540,6 +534,12 @@ Verifies that Node Exporter is exposing node information, including system and a
 ```promql
 kube_pod_info
 ```
+
+<img width="975" height="361" alt="image" src="https://github.com/user-attachments/assets/fa96f7a5-9132-47a6-bcba-b6aa767ac3e7" />
+
+
+<img width="975" height="152" alt="image" src="https://github.com/user-attachments/assets/a285600b-d882-4783-92aa-8fcb0c0c620d" />
+
 
 Purpose:
 
@@ -552,11 +552,7 @@ The results confirmed that:
 - Kubernetes pod information was available through Kube State Metrics.
 - Grafana could successfully query Prometheus.
 
-**Screenshot 8 – Grafana Explore and PromQL verification**
-
-`![Grafana Explore](screenshots/grafana-explore.png)`
-
-## 12. Troubleshooting and Issues Encountered
+## 11. Troubleshooting and Issues Encountered
 
 During implementation, a configuration issue was identified while disabling Prometheus Pushgateway.
 
@@ -648,7 +644,7 @@ This troubleshooting exercise demonstrated the importance of:
 - Comparing the desired configuration with the actual Kubernetes resources.
 - Verifying the result after applying a configuration change.
 
-## 13. Final Verification Checklist
+## 12. Final Verification Checklist
 
 The following checks were completed successfully.
 
@@ -665,14 +661,13 @@ The following checks were completed successfully.
 | Grafana installed using Helm | Verified |
 | Grafana pod running | Verified |
 | Grafana service accessible | Verified |
-| Prometheus UI accessed | Verified |
 | Grafana UI accessed | Verified |
 | Prometheus configured as Grafana data source | Verified |
 | `up` PromQL query executed | Verified |
 | `node_uname_info` query executed | Verified |
 | `kube_pod_info` query executed | Verified |
 
-## 14. Project Limitations and Future Improvements
+## 13. Project Limitations and Future Improvements
 
 This project focuses on the fundamental Prometheus and Grafana monitoring workflow.
 
@@ -696,7 +691,7 @@ Possible future improvements include:
 
 These are potential enhancements and are not part of the completed lab.
 
-## 15. Conclusion
+## 14. Conclusion
 
 This lab successfully demonstrates how to build a lightweight Kubernetes monitoring environment using K3d, Prometheus, Node Exporter, Kube State Metrics and Grafana.
 
